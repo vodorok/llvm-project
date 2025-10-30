@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 #include <stdlib.h>
+#include <string.h>
 
 struct flex_array_struct {
   size_t num;
@@ -37,4 +38,17 @@ void func_ok(void) {
     flex_struct->data[i] = 0;
 
   free(flex_struct);
+}
+
+void func_copy(struct flex_array_struct *struct_a,
+               struct flex_array_struct *struct_b) {
+  *struct_b = *struct_a; // CHECK-MESSAGES: [[@LINE]]:13: warning: copying object of type 'flex_array_struct' by assignment ignores the flexible array member; the trailing contents are not copied
+}
+
+void func_memcpy(struct flex_array_struct *struct_a,
+                 struct flex_array_struct *struct_b) {
+  if (struct_a->num > struct_b->num)
+    return;
+  memcpy(struct_b, struct_a,
+         sizeof(struct flex_array_struct) + sizeof(int) * struct_a->num);
 }
