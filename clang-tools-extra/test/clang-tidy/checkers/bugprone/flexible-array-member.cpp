@@ -52,3 +52,32 @@ void func_memcpy(struct flex_array_struct *struct_a,
   memcpy(struct_b, struct_a,
          sizeof(struct flex_array_struct) + sizeof(int) * struct_a->num);
 }
+
+void func_auto_copy(struct flex_array_struct *struct_a,
+                    struct flex_array_struct *struct_b) {
+  auto *target = struct_b;
+  auto *source = struct_a;
+  *target = *source; // CHECK-MESSAGES: [[@LINE]]:11: warning: copying object of type 'flex_array_struct' by assignment ignores the flexible array member; the trailing contents are not copied
+}
+
+void func_conditional_copy(struct flex_array_struct *struct_a,
+                           struct flex_array_struct *struct_b,
+                           struct flex_array_struct *struct_c) {
+  (*(struct_a->num ? struct_b : struct_c)) =
+      *struct_a; // CHECK-MESSAGES: [[@LINE-1]]:44: warning: copying object of type 'flex_array_struct' by assignment ignores the flexible array member; the trailing contents are not copied
+}
+
+struct fixed_array_struct {
+  size_t num;
+  int data[4];
+};
+
+void func_fixed_copy(struct fixed_array_struct *struct_a,
+                     struct fixed_array_struct *struct_b) {
+  *struct_b = *struct_a;
+}
+
+void func_header_only_copy(struct flex_array_struct *struct_a,
+                           struct flex_array_struct *struct_b) {
+  memcpy(struct_b, struct_a, sizeof(struct flex_array_struct));
+}
