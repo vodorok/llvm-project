@@ -15,6 +15,7 @@
 #include "clang/AST/ExprCXX.h"
 #include "clang/Basic/DiagnosticIDs.h"
 #include <string>
+#include <utility>
 
 using namespace clang::ast_matchers;
 using namespace clang::ast_matchers::internal;
@@ -51,6 +52,8 @@ void FlexibleArrayMemberCheck::registerMatchers(MatchFinder *Finder) {
   auto FlexibleRecord =
       recordDecl(has(fieldDecl(isFlexibleArrayMember()))).bind("record-decl");
 
+  // Helper matcher that binds a dereferenced pointer expression under a given
+  // identifier.
   auto DerefPointer = [](const char *Id) {
     return ignoringParenImpCasts(unaryOperator(
         hasOperatorName("*"),
@@ -75,10 +78,8 @@ void FlexibleArrayMemberCheck::registerMatchers(MatchFinder *Finder) {
       this);
 
   const auto FlexibleCopy =
-      binaryOperator(
-          isAssignmentOperator(),
-          hasLHS(DerefPointer("flex-copy-target")),
-          hasRHS(DerefPointer("flex-copy-source")))
+      binaryOperator(isAssignmentOperator(), hasLHS(DerefPointer("flex-copy-target")),
+                     hasRHS(DerefPointer("flex-copy-source")))
           .bind("flexible-copy");
 
   const auto FlexibleCopyCall =
